@@ -26,17 +26,61 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Training entry point for the DINOv3 image classifier (v3: pure cosine).
-
-This is a sibling of `train_classifier.py` and `train_classifier_v2.py` used
-to A/B test optimizer configurations. Compared to v2, this version:
-
-  - Removes the linear warmup phase. The learning rate starts at its peak
-    value and decays following a pure `CosineAnnealingLR` schedule.
-
-Everything else (single LR, single AdamW group, model, dataset, batch size,
-epochs, gradient clipping, mixed precision) is identical to v2 so the
-comparison isolates the effect of warmup.
+"""Training entry point for the DINOv3 image classifier.
+ 
+This script fine-tunes a DINOv3 ViT-L/16 backbone with a fresh linear
+classification head on your own image dataset. Point it at a folder laid
+out in PyTorch's `ImageFolder` format (one subdirectory per class), and
+it handles the rest: loading the pretrained backbone from a local clone
+of the Facebook DINOv3 repository, sizing the head to the classes it
+discovers, and training end-to-end on a single GPU.
+ 
+How training works
+------------------
+The optimizer is AdamW, and it treats the model as one thing: the same
+learning rate and the same weight decay apply to every trainable
+parameter — every layer of the backbone and the classification head
+alike. There's no split-LR setup, no per-parameter-group weight decay,
+and no warmup phase. The learning rate follows a plain cosine curve
+that decays smoothly from its peak on epoch 0 to its floor on the final
+epoch.
+ 
+The peak learning rate is deliberately small. DINOv3's pretrained
+features are already strong, and a low LR keeps updates gentle so the
+backbone doesn't drift far from its self-supervised optimum while the
+head has time to fit. Training uses bf16 autocast on CUDA for speed and
+memory headroom, with gradient clipping (max L2 norm 1.0) as a safety
+net. Each epoch, the script reports training and validation loss along
+with top-1 accuracy.
+ 
+Reproducibility and performance
+-------------------------------
+Python, NumPy, and PyTorch RNGs are seeded from a fixed constant so runs
+are broadly repeatable. cuDNN runs in benchmark mode (not deterministic)
+and TF32 matmul is enabled — both trade a little run-to-run determinism
+for meaningful throughput gains on Ampere+ GPUs. If you need bit-exact
+reproducibility more than you need speed, flip the flags in
+`seed_everything`.
+ 
+Callbacks and outputs
+---------------------
+Two callbacks run alongside the loop: `SaveBestModel` writes a
+checkpoint whenever validation loss improves, and `EarlyStopping` halts
+training if validation loss stops improving for a configurable number of
+consecutive epochs. When training ends (either by finishing the schedule
+or by hitting early stopping), a final checkpoint and accuracy/loss
+plots are written to `OUTPUT_DIRECTORY`.
+ 
+If your classes are imbalanced, set `USE_CLASS_WEIGHTS = True`. The
+script will count files per class folder, compute sklearn-style balanced
+weights, and pass them to `CrossEntropyLoss`.
+ 
+Configuration
+-------------
+All configuration lives as module-level constants at the top of this
+file. There are no CLI arguments and no external config — edit the
+constants in place to change the recipe. Checkpoints, plots, and the
+training log all land in `OUTPUT_DIRECTORY`.
 """
 
 import logging
