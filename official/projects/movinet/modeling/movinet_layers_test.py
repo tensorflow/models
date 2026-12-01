@@ -431,6 +431,12 @@ class MovinetLayersTest(parameterized.TestCase, tf.test.TestCase):
     inputs = tf.tile(inputs, [1, 1, 2, 1, 3])
     expected, _ = block(inputs)
 
+    # GPU uses TF32, which has ~1e-3 precision.
+    kwargs = (
+        {'rtol': 5e-3, 'atol': 5e-3}
+        if tf.config.list_physical_devices('GPU')
+        else {}
+    )
     for num_splits in [1, 2, 4]:
       frames = tf.split(inputs, inputs.shape[1] // num_splits, axis=1)
       states = {}
@@ -441,7 +447,7 @@ class MovinetLayersTest(parameterized.TestCase, tf.test.TestCase):
       predicted = tf.concat(predicted, axis=1)
 
       self.assertEqual(predicted.shape, expected.shape)
-      self.assertAllClose(predicted, expected)
+      self.assertAllClose(predicted, expected, **kwargs)
 
   def test_stream_movinet_block_none_se(self):
     block = movinet_layers.MovinetBlock(
@@ -459,6 +465,12 @@ class MovinetLayersTest(parameterized.TestCase, tf.test.TestCase):
     inputs = tf.tile(inputs, [1, 1, 2, 1, 3])
     expected, expected_states = block(inputs)
 
+    # GPU uses TF32, which has ~1e-3 precision.
+    kwargs = (
+        {'rtol': 5e-3, 'atol': 5e-3}
+        if tf.config.list_physical_devices('GPU')
+        else {}
+    )
     for num_splits in [1, 2, 4]:
       frames = tf.split(inputs, inputs.shape[1] // num_splits, axis=1)
       states = {}
@@ -469,7 +481,7 @@ class MovinetLayersTest(parameterized.TestCase, tf.test.TestCase):
       predicted = tf.concat(predicted, axis=1)
 
       self.assertEqual(predicted.shape, expected.shape)
-      self.assertAllClose(predicted, expected)
+      self.assertAllClose(predicted, expected, **kwargs)
     self.assertAllEqual(list(expected_states.keys()), ['test_stream_buffer'])
 
   def test_stream_classifier_head(self):
@@ -483,6 +495,11 @@ class MovinetLayersTest(parameterized.TestCase, tf.test.TestCase):
     x, _ = head(inputs)
     expected = classifier_head(x)
 
+    kwargs = (
+        {'rtol': 1e-4, 'atol': 1e-4}
+        if tf.config.list_physical_devices('GPU')
+        else {}
+    )
     for num_splits in [1, 2, 4]:
       frames = tf.split(inputs, inputs.shape[1] // num_splits, axis=1)
       states = {}
@@ -491,7 +508,7 @@ class MovinetLayersTest(parameterized.TestCase, tf.test.TestCase):
         predicted = classifier_head(x)
 
       self.assertEqual(predicted.shape, expected.shape)
-      self.assertAllClose(predicted, expected)
+      self.assertAllClose(predicted, expected, **kwargs)
 
 
 if __name__ == '__main__':
