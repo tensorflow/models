@@ -37,6 +37,7 @@ from absl import logging
 import numpy as np
 import tensorflow.compat.v2 as tf
 import tensorflow_hub as hub
+import tf_keras
 
 from official.vision.configs import video_classification as video_classification_configs
 from official.vision.tasks import video_classification
