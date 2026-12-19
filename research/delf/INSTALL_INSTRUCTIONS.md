@@ -88,7 +88,10 @@ Install python library dependencies:
 
 ```bash
 pip3 install matplotlib numpy scikit-image scipy
+# Debian/Ubuntu:
 sudo apt-get install python3-tk
+# SLES/openSUSE:
+sudo zypper install python3-tk
 ```
 
 ### `tensorflow/models`

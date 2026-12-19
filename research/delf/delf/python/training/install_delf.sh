@@ -99,7 +99,11 @@ install_python_libraries() {
   pip3 install matplotlib numpy scikit-image scipy
   local exit_code=$?
   handle_exit_code ${exit_code} "Unable to install at least one of: matplotlib numpy scikit-image scipy."
-  sudo apt-get -y install python3-tk
+  if command -v zypper > /dev/null 2>&1; then
+    sudo zypper -n install python3-tk
+  elif command -v apt-get > /dev/null 2>&1; then
+    sudo apt-get -y install python3-tk
+  fi
   local exit_code=$?
   handle_exit_code ${exit_code} "Unable to install python3-tk."
 }
