@@ -58,9 +58,9 @@ class DetectionModule(detection.DetectionModule):
   def _build_model(self):
 
     if self._batch_size is None:
-      ValueError("batch_size can't be None for detection models")
+      raise ValueError("batch_size can't be None for detection models")
     if self.params.task.model.detection_generator.nms_version != 'batched':
-      ValueError('Only batched_nms is supported.')
+      raise ValueError('Only batched_nms is supported.')
     input_specs = tf_keras.layers.InputSpec(shape=[self._batch_size] +
                                             self._input_image_size + [3])
 
