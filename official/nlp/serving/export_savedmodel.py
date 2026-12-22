@@ -83,7 +83,9 @@ def define_flags():
 def lookup_export_module(task: base_task.Task):
   export_module_cls = SERVING_MODULES.get(task.__class__, None)
   if export_module_cls is None:
-    ValueError("No registered export module for the task: %s", task.__class__)
+    raise ValueError(
+        f"No registered export module for the task: {task.__class__}"
+    )
   return export_module_cls
 
 
