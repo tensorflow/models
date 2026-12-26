@@ -164,7 +164,7 @@ class RelativePositionEmbedding(tf_keras.layers.Layer):
     log_timescale_increment = (
         math.log(float(max_timescale) / float(min_timescale)) /
         (tf.cast(num_timescales, tf.float32) - 1))
-    inv_timescales = min_timescale * tf.exp(
+    inv_timescales = (1.0 / min_timescale) * tf.exp(
         tf.cast(tf.range(num_timescales), tf.float32) *
         -log_timescale_increment)
     scaled_time = tf.expand_dims(position, 1) * tf.expand_dims(
