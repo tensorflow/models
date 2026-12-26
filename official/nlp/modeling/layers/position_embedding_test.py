@@ -125,7 +125,24 @@ class PositionEmbeddingLayerTest(tf.test.TestCase):
     self.assertAllEqual([1, input_length, width], output_data.shape)
 
 
-class RelativePositionEmbeddingLayerTest(tf.test.TestCase):
+class RelativePositionEmbeddingLayerTest(
+    tf.test.TestCase, parameterized.TestCase):
+
+  @parameterized.parameters(0.5, 1.0, 2.0)
+  def test_relative_timescales(self, min_timescale):
+    hidden_size = 8
+    length = 5
+    max_timescale = 100.0
+    layer = position_embedding.RelativePositionEmbedding(
+        hidden_size=hidden_size,
+        min_timescale=min_timescale,
+        max_timescale=max_timescale)
+    timescales = np.geomspace(min_timescale, max_timescale, hidden_size // 2)
+    angles = np.arange(length)[:, None] / timescales[None, :]
+    expected = np.concatenate([np.sin(angles), np.cos(angles)], axis=1)
+
+    self.assertAllClose(layer(None, length=length), expected)
+    self.assertAllClose(layer(tf.zeros([1, length, hidden_size])), expected)
 
   def test_relative_tensor_input(self):
     hidden_size = 8
